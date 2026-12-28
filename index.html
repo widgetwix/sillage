@@ -402,9 +402,18 @@ async function listPdf(mm){const n=S.favs.length,p=await sheet('Hotel scents',n=
  for(const f of S.favs){const v=show(f,f),un=v.title==UN,e=f.d,own=e&&[[e.p,...e.w,e.prod].filter(Boolean).map(t=>t.toLowerCase()).join(', '),v.s&&!v.s.mine&&e.scent&&e.scent+(e.maker?' by '+e.maker:'')].filter(Boolean).join('; ');if(y+116>735){d.addPage();y=60}d.line(60,y,552,y);const y0=y,im=await raster(v.pl);if(im)d.addImage(im,'JPEG',64,y+14,72,73.8);
   y=T(un?f.hotel:v.title,160,y+34,19,'normal','left',392);y=T(un?(f.hid?H[f.hid].city:f.city)||'':[v.by&&'By '+v.by,place(f)].filter(Boolean).join('. '),160,y-4,12,'normal','left',392);if(dt(f))y=T(dt(f)[0].toUpperCase()+dt(f).slice(1),160,y,11,'normal','left',392);y=T(un?'Scent not yet known':v.label,160,y,11,'italic','left',392);if(own)y=T('You noted: '+own,160,y,11,'normal','left',392);y=Math.max(y+8,y0+102)}
  await p.end('Sillage hotel scents.pdf')}
-async function wheelPdf(mm){const l=known(),cnt={},lab={};for(const s of l)for(const k of s.notes){cnt[k]=(cnt[k]||0)+1;lab[k]||=lab1(k,s)}const all=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);if(!all.length)return;
- const p=await sheet('Fragrance wheel',$('wsub').textContent,mm);if(!p)return;const{d,T}=p,top=KINS.map(f=>[f,all.filter(k=>kin(k)==f)]).filter(a=>a[1].length).sort((a,b)=>b[1].reduce((t,k)=>t+cnt[k],0)-a[1].reduce((t,k)=>t+cnt[k],0)),w=await raster(wheelImg(all.slice(0,32).map(k=>[k,lab[k]]),top[0][1][0]));if(w)d.addImage(w,'JPEG',116,146,380,380);
- const yy=[556,556];for(const[f,ks]of top){const i=yy[1]<yy[0]?1:0,x=i?316:60;let y=T(f,x,yy[i],13,'italic');yy[i]=T(names(ks.map(k=>lab[k])),x,y,11,'normal','left',236)+7}
+async function wheelPdf(mm){const l=known(),cnt={},lab={};for(const s of l)for(const k of s.notes){(cnt[k]||=[]).push(s);lab[k]||=lab1(k,s)}const all=Object.keys(cnt).sort((a,b)=>cnt[b].length-cnt[a].length);if(!all.length)return;
+ const p=await sheet('Fragrance wheel',$('wsub').textContent,mm);if(!p)return;const{d,T}=p,one=l.length==1&&l[0],sum=ks=>ks.reduce((t,k)=>t+cnt[k].length,0),top=KINS.map(f=>[f,all.filter(k=>kin(k)==f)]).filter(a=>a[1].length).sort((a,b)=>sum(b[1])-sum(a[1]));
+ // What the page says beside the wheel, for every family in it. Without ink it only measures
+ const card=([f,ks],x,y,ink)=>{const y0=y,W=236,soft=on=>d.setTextColor(...on?[107,93,85]:[42,29,23]),t=(m,X,Y,z,st,w)=>{if(ink)return T(m,X,Y,z,st,'left',w);d.setFont('times',st);d.setFontSize(z);return Y+d.splitTextToSize(String(m),w).length*z*1.3},pair=(a,b,by)=>{let m=t(a,x,y,11,'normal',90);soft(1);if(by)m=t(by,x,m,10,'normal',90);m=Math.max(m,t(b,x+98,y,11,'normal',W-98));soft(0);y=m+3};
+  if(ink){d.setDrawColor(42,29,23);d.line(x,y,x+W,y);const h=WHEEL[f].c;d.setFillColor(...[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*.72+71)));d.rect(x,y+14,9,9,'FD')}
+  y=t(f,x+16,y+23,15,'italic',W-16)+2;y=t(WHEEL[f].t,x,y,11,'normal',W)+5;
+  for(const k of ks)pair(lab[k],one?.pyr?['Top note','Heart note','Base note'][one.pyr.findIndex(a=>a.includes(k))]||'':one?WHERE[k][1]+' '+f.toLowerCase():names(cnt[k].map(s=>s.name)));
+  const i=KINS.indexOf(f),n=j=>KINS[(i+j)%8].toLowerCase();soft(1);y=t(`On the wheel it sits between ${n(7)} and ${n(1)}, which blend with it easily, and across from ${n(4)}, which contrasts.`,x,y+4,10.5,'normal',W)+6;soft(0);
+  y=t('Perfumes that show it best',x,y,11,'italic',W)+2;for(const q of SHOWN[f])pair(q[0],q[2],q[1]);return y-y0};
+ const rows=[];for(let i=0;i<top.length;i+=2){const r=top.slice(i,i+2);rows.push([r,Math.max(...r.map(c=>card(c,60,0)))])}
+ const small=rows[0][1]<=248,z=small?330:480,w=await raster(wheelImg(all.slice(0,32).map(k=>[k,lab[k]]),top[0][1][0]));if(w)d.addImage(w,'JPEG',306-z/2,small?138:170,z,z);
+ let y=small?486:800;for(const[r,h]of rows){if(y+h>742){d.addPage();y=56}r.forEach((c,i)=>card(c,i?316:60,y,1));y+=h+16}
  await p.end('Sillage fragrance wheel.pdf')}
 const wheelImg=(notes,lead)=>({wheel:`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1440" viewBox="0 0 480 480" font-family="'EB Garamond','Times New Roman',Times,serif">${wheelArt('pdf',notes,lead,480,null).replaceAll('#fbfaf8','#fff').replace(/<path class="edge"[^>]*>/g,'')}</svg>`});
 async function pdf(list,file,mm=say){mm('Preparing the PDF.');try{await lib()}catch{mm('The PDF could not be prepared. Try again.');return}
